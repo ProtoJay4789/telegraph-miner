@@ -1,0 +1,52 @@
+version: "1"
+kind: miner
+slug: gentech-token-security
+protocol: generic
+name: GenTech Token Security
+description: >
+  Token risk scoring and rugcheck analysis. Scans a token or contract address for
+  honeypots, freeze authority, mint authority, LP lock state, holder concentration and
+  homoglyph impersonation, and returns an 11-factor risk score with a SAFU/UNSAFE verdict
+  and the reasons behind it. Backed by GenTech's production x402 gateway
+  (api.gentechlabs.net) — paid per call in USDC, 12 live services across 7 chains.
+base_url: https://api.gentechlabs.net
+
+auth:
+  type: none
+
+endpoints:
+  - path: /v1/security/score/{address}
+    external_path: /v1/security/score/{address}
+    method: GET
+    description: >
+      Token risk score for a Solana mint or EVM token contract. Returns a 0-100 risk
+      score, the factor breakdown, a verdict, and any flagged issues (mint authority
+      still live, freeze authority, LP unlocked, concentrated holders, honeypot
+      behaviour). Use it before an agent approves, swaps or holds a token it has not
+      seen before.
+    intents: [SECURITY_REVIEW_GENERAL, TRANSACTION_RISK_GENERAL]
+    params:
+      path:
+        required:
+          - name: address
+            type: string
+            description: >
+              Token contract (0x-prefixed 40-hex EVM) or Solana mint (base58) to score.
+
+  - path: /v1/defender/classify/{chainId}/{token}
+    external_path: /v1/defender/classify/{chainId}/{token}
+    method: GET
+    description: >
+      Airdrop and dust-token defence: classifies any token as KNOWN, SUSPICIOUS or
+      UNKNOWN with the reason (homoglyph impersonation, no liquidity, unverified
+      contract), and returns safe burn calldata for the flagged ones.
+    intents: [SECURITY_REVIEW_GENERAL, FRAUD_RISK_GENERAL]
+    params:
+      path:
+        required:
+          - name: chainId
+            type: number
+            description: Numeric EVM chain id — 8453 Base, 43114 Avalanche, 1 Ethereum, 196 X Layer.
+          - name: token
+            type: string
+            description: The token contract address to classify.
